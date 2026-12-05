@@ -52,6 +52,41 @@
         padding: 16px;
         margin-top: 14px;
       }
+      /* account bar */
+      .account { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .account .who { flex: 1; min-width: 150px; font-size: .95rem; }
+      .account .who .email { font-weight: 700; word-break: break-all; color: var(--green); }
+      .account .hint { color: var(--muted); font-size: .88rem; width: 100%; }
+      .notice {
+        display: none; margin-top: 12px; padding: 11px 14px; border-radius: 12px;
+        background: #3a2f14; border: 1px solid #5f4a1e; color: var(--amber); font-size: .92rem;
+      }
+      .notice.show { display: block; }
+      /* auth modal */
+      .modal-backdrop {
+        position: fixed; inset: 0; background: rgba(0,0,0,.68); display: none;
+        align-items: flex-start; justify-content: center; padding: 26px 14px; z-index: 60; overflow-y: auto;
+      }
+      .modal-backdrop.open { display: flex; }
+      .modal {
+        background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+        padding: 20px 18px; width: 100%; max-width: 420px;
+      }
+      .modal h2 { font-size: 1.15rem; margin-bottom: 4px; }
+      .modal .sub { color: var(--muted); font-size: .92rem; margin-bottom: 14px; }
+      .modal .field input {
+        width: 100%; padding: 13px 14px; font-size: 1rem; line-height: 1.5;
+        background: var(--surface2); color: var(--text);
+        border: 1px solid var(--border); border-radius: 12px; outline: none; font-family: inherit;
+      }
+      .modal .field input:focus { border-color: var(--accent); }
+      .auth-error { color: var(--red); font-size: .92rem; min-height: 1.25em; margin: 2px 0 10px; }
+      .auth-error.ok { color: var(--green); }
+      .auth-actions { display: flex; flex-direction: column; gap: 10px; }
+      .link-btn {
+        background: none; border: none; color: var(--accent); cursor: pointer;
+        font-family: inherit; font-size: .95rem; padding: 6px;
+      }
       /* summary */
       .summary .pct-row { display: flex; align-items: baseline; justify-content: space-between; }
       .summary .pct { font-size: 1.9rem; font-weight: 700; color: var(--green); }
@@ -82,6 +117,7 @@
       .btn.block { width: 100%; margin-top: 14px; }
       .btn.small { padding: 7px 12px; font-size: .88rem; border-radius: 9px; }
       .btn.danger { color: var(--red); }
+      .btn[disabled] { opacity: .55; cursor: wait; }
       /* form */
       #formCard { display: none; }
       #formCard.open { display: block; }
@@ -163,6 +199,38 @@
       <h1>Office Work Tracker</h1>
       <div class="subtitle">ရုံးအလုပ် မှတ်တမ်း</div>
     </header>
+
+    <section class="card account" id="accountBar" aria-label="အကောင့်">
+      <div class="who" id="accountWho">အကောင့် မဝင်ရသေးပါ</div>
+      <button class="btn small" id="signOutBtn" type="button" style="display:none">ထွက်ရန်</button>
+      <button class="btn small" id="signUpBtn" type="button">အကောင့်ဖွင့်ရန်</button>
+      <button class="btn small primary" id="signInBtn" type="button">Sign in ဝင်ရန်</button>
+      <div class="hint" id="accountHint">Sign in ဝင်ထားရင် အလုပ်တွေကို cloud မှာ သိမ်းပြီး ဖုန်း နှစ်လုံးမှာ တူတူ ပေါ်ပါမယ်။ မဝင်ထားရင် ဒီဖုန်းထဲမှာပဲ သိမ်းပါတယ်။</div>
+    </section>
+    <div class="notice" id="netNotice" role="status"></div>
+
+    <div class="modal-backdrop" id="authModal">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+        <h2 id="authTitle">Sign in ဝင်ရန်</h2>
+        <p class="sub" id="authSub">သင့် email နဲ့ password ထည့်ပါ။</p>
+        <form id="authForm" novalidate>
+          <div class="field">
+            <label for="aEmail">Email</label>
+            <input type="email" id="aEmail" autocomplete="email" placeholder="you@example.com" />
+          </div>
+          <div class="field">
+            <label for="aPassword">Password</label>
+            <input type="password" id="aPassword" autocomplete="current-password" placeholder="အနည်းဆုံး ၆ လုံး" />
+          </div>
+          <div class="auth-error" id="authError"></div>
+          <div class="auth-actions">
+            <button class="btn primary block" id="authSubmit" type="submit" style="margin-top:0">ဝင်မယ်</button>
+            <button class="btn block" id="authSwitch" type="button" style="margin-top:0">အကောင့် မရှိသေးရင် ဖွင့်ရန်</button>
+            <button class="link-btn" id="authCancel" type="button">မလုပ်တော့ (ပိတ်ရန်)</button>
+          </div>
+        </form>
+      </div>
+    </div>
 
     <section class="card summary" aria-label="အကျဉ်းချုပ်">
       <div class="pct-row">
@@ -247,16 +315,37 @@
           <li>အောက်ခြေက Share ခလုတ် (မြှားတက်နေတဲ့ ပုံ) ကို နှိပ်ပါ</li>
           <li>"Add to Home Screen" ကို ရွေးပြီး Add နှိပ်ပါ</li>
         </ol>
-        <p style="margin-top:10px">မှတ်ချက် — အလုပ်မှတ်တမ်းတွေကို သင့်ဖုန်းထဲမှာပဲ သိမ်းထားတာ ဖြစ်လို့ တခြားသူ မမြင်ရပါ။ ဖုန်း browser data ရှင်းလိုက်ရင်တော့ မှတ်တမ်းတွေ ပျက်သွားနိုင်ပါတယ်။</p>
+        <h3>ဖုန်း နှစ်လုံးမှာ တူတူ သုံးရန် (Sync)</h3>
+        <ol>
+          <li>ပထမဖုန်းမှာ အပေါ်က "အကောင့်ဖွင့်ရန်" နဲ့ email + password ပေးပြီး အကောင့် ဖွင့်ပါ (password အနည်းဆုံး ၆ လုံး)</li>
+          <li>နောက် Sign in ဝင်လိုက်ရင် ဒီဖုန်းထဲက အလုပ်တွေ cloud ထဲ အလိုအလျောက် တက်သွားပါမယ်</li>
+          <li>ဒုတိယဖုန်းမှာ ဒီ page ကို ဖွင့်ပြီး အကောင့် အတူတူနဲ့ "Sign in ဝင်ရန်" ဝင်ပါ</li>
+          <li>အလုပ်တွေက အဲဒီဖုန်းမှာလည်း အလိုအလျောက် ပေါ်လာပါမယ် — ဘယ်ဖုန်းနဲ့ ပြင်ပြင် နှစ်လုံးလုံး တူတူ ပြောင်းပါမယ်</li>
+        </ol>
+        <p style="margin-top:10px">မှတ်ချက် — Sign in ဝင်ထားရင် အလုပ်မှတ်တမ်းတွေကို သင့်အကောင့် cloud ထဲမှာပဲ သိမ်းထားပြီး သင်တစ်ယောက်ပဲ မြင်ရပါတယ်။ Sign in မဝင်ထားရင် ဒီဖုန်းထဲမှာပဲ သိမ်းပါတယ် (ဖုန်း browser data ရှင်းလိုက်ရင် ပျက်သွားနိုင်ပါတယ်)။</p>
       </div>
     </details>
 
-    <footer>Office Work Tracker · ဒေတာကို သင့်ဖုန်းထဲမှာပဲ သိမ်းပါတယ်</footer>
+    <footer id="footerNote">Office Work Tracker · ဒေတာကို သင့်ဖုန်းထဲမှာပဲ သိမ်းပါတယ်</footer>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
       (function () {
         "use strict";
         var KEY = "officeWorkTracker.tasks.v1";
+        var CACHE_KEY = "officeWorkTracker.cloudCache.v1";
+        var SB_URL = "https://mbucforwqdviyvvptbog.supabase.co";
+        var SB_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1idWNmb3J3cWR2aXl2dnB0Ym9nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0NzA4MjAsImV4cCI6MjExMjA0NjgyMH0.6lievvTQFkD7Sw55xrGUuMO4kscmRimU5e8zIKe4BfU";
+
+        /* ---------- Supabase client (optional: local mode if it fails) ---------- */
+        var sb = null;
+        try {
+          if (window.supabase && window.supabase.createClient) {
+            sb = window.supabase.createClient(SB_URL, SB_ANON);
+          }
+        } catch (e) { sb = null; }
+        var currentUser = null;
+        var cloudInitUid = null;
 
         var TYPE_LABEL = { daily: "နေ့စဉ်", project: "ပရောဂျက်" };
         var PRI_LABEL = { high: "မြင့်", medium: "အလယ်", low: "နိမ့်" };
@@ -268,7 +357,7 @@
         var MY_DIGITS = ["၀","၁","၂","၃","၄","၅","၆","၇","၈","၉"];
         function myNum(n) { return String(n).replace(/[0-9]/g, function (c) { return MY_DIGITS[+c]; }); }
 
-        var tasks = load();
+        var tasks = loadFrom(KEY);
         var filterType = "all", filterStatus = "all", searchText = "";
         var editingId = null;
         var expandedIds = {};
@@ -286,18 +375,37 @@
           due: document.getElementById("fDue"),
           notes: document.getElementById("fNotes"),
           search: document.getElementById("searchInput"),
-          addBtn: document.getElementById("addBtn")
+          addBtn: document.getElementById("addBtn"),
+          who: document.getElementById("accountWho"),
+          hint: document.getElementById("accountHint"),
+          signInBtn: document.getElementById("signInBtn"),
+          signUpBtn: document.getElementById("signUpBtn"),
+          signOutBtn: document.getElementById("signOutBtn"),
+          notice: document.getElementById("netNotice"),
+          footer: document.getElementById("footerNote"),
+          authModal: document.getElementById("authModal"),
+          authForm: document.getElementById("authForm"),
+          authTitle: document.getElementById("authTitle"),
+          authSub: document.getElementById("authSub"),
+          authEmail: document.getElementById("aEmail"),
+          authPassword: document.getElementById("aPassword"),
+          authError: document.getElementById("authError"),
+          authSubmit: document.getElementById("authSubmit"),
+          authSwitch: document.getElementById("authSwitch")
         };
 
-        function load() {
+        function loadFrom(key) {
           try {
-            var raw = localStorage.getItem(KEY);
+            var raw = localStorage.getItem(key);
             var arr = raw ? JSON.parse(raw) : [];
             return Array.isArray(arr) ? arr : [];
           } catch (e) { return []; }
         }
-        function save() {
-          try { localStorage.setItem(KEY, JSON.stringify(tasks)); } catch (e) {}
+        /* persist the in-memory list: cloud cache mirror when signed in, local key when signed out */
+        function persist() {
+          try {
+            localStorage.setItem(currentUser ? CACHE_KEY : KEY, JSON.stringify(tasks));
+          } catch (e) {}
         }
         function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
         function esc(s) {
@@ -342,6 +450,241 @@
             fallback();
           }
         }
+
+        var noticeTimer = null;
+        function showNotice(msg) {
+          els.notice.textContent = msg;
+          els.notice.classList.add("show");
+          if (noticeTimer) clearTimeout(noticeTimer);
+          noticeTimer = setTimeout(function () { els.notice.classList.remove("show"); }, 9000);
+        }
+
+        /* ---------- Supabase row <-> local task mapping ---------- */
+        function rowToTask(r) {
+          return {
+            id: r.id,
+            title: r.title || "",
+            type: r.type || "daily",
+            priority: r.priority || "medium",
+            due: r.due_date || "",
+            notes: r.notes || "",
+            status: r.status || "todo",
+            createdAt: r.created_at ? Date.parse(r.created_at) || Date.now() : Date.now()
+          };
+        }
+        function taskToRow(t) {
+          return {
+            id: t.id,
+            user_id: currentUser.id,
+            title: t.title,
+            type: t.type,
+            priority: t.priority,
+            due_date: t.due ? t.due : null,
+            notes: t.notes || "",
+            status: t.status,
+            created_at: new Date(t.createdAt || Date.now()).toISOString(),
+            updated_at: new Date().toISOString()
+          };
+        }
+
+        /* ---------- cloud sync ---------- */
+        function refreshCloud() {
+          if (!sb || !currentUser) return Promise.resolve();
+          return sb.from("tasks").select("*")
+            .eq("user_id", currentUser.id)
+            .order("created_at", { ascending: false })
+            .then(function (res) {
+              if (res.error) throw res.error;
+              tasks = (res.data || []).map(rowToTask);
+              persist();
+              render();
+            })
+            .catch(function () {
+              showNotice("အင်တာနက် မရှိလို့ cloud ကနေ နောက်ဆုံး data မရသေးပါ။ နောက်ဆုံး သိမ်းထားတဲ့ စာရင်းကို ပြထားပါတယ်။");
+            });
+        }
+        function cloudFail() {
+          alert("အင်တာနက် မရှိလို့ cloud မှာ မသိမ်းရသေးပါ။ အင်တာနက် ပြန်ချိတ်ပြီးရင် စာရင်းကို ပြန် refresh လုပ်ပေးပါမယ်။");
+          refreshCloud();
+        }
+        function cloudInsert(t) {
+          if (!currentUser) return;
+          sb.from("tasks").insert(taskToRow(t)).then(function (r) { if (r.error) cloudFail(); });
+        }
+        function cloudUpdate(id, fields) {
+          if (!currentUser) return;
+          var payload = Object.assign({}, fields, { updated_at: new Date().toISOString() });
+          sb.from("tasks").update(payload).eq("id", id).then(function (r) { if (r.error) cloudFail(); });
+        }
+        function cloudDelete(id) {
+          if (!currentUser) return;
+          sb.from("tasks").delete().eq("id", id).then(function (r) { if (r.error) cloudFail(); });
+        }
+        /* first sign-in merge: upload local-only tasks once; the local key is emptied
+           afterwards, so repeated sign-in/sign-out cycles cannot duplicate them */
+        function mergeLocalIntoCloud() {
+          var local = loadFrom(KEY);
+          if (!local.length) return Promise.resolve();
+          return sb.from("tasks").select("id").eq("user_id", currentUser.id)
+            .then(function (res) {
+              if (res.error) throw res.error;
+              var cloudIds = {};
+              (res.data || []).forEach(function (r) { cloudIds[r.id] = true; });
+              var queue = local.filter(function (t) { return !cloudIds[t.id]; });
+              var chain = Promise.resolve();
+              queue.forEach(function (t) {
+                chain = chain.then(function () {
+                  return sb.from("tasks").insert(taskToRow(t)).then(function (r) {
+                    if (r.error) {
+                      /* id taken (e.g. by another account) — retry once with a fresh id */
+                      var retry = taskToRow(Object.assign({}, t, { id: uid() }));
+                      return sb.from("tasks").insert(retry).then(function (r2) {
+                        if (r2.error) throw r2.error;
+                      });
+                    }
+                  });
+                });
+              });
+              return chain.then(function () {
+                try { localStorage.setItem(KEY, JSON.stringify([])); } catch (e) {}
+              });
+            });
+        }
+        function enterCloudMode(user) {
+          currentUser = user;
+          updateAccountUI();
+          if (cloudInitUid === user.id) { refreshCloud(); return; }
+          cloudInitUid = user.id;
+          tasks = loadFrom(CACHE_KEY); /* show last cloud state immediately (works offline) */
+          render();
+          mergeLocalIntoCloud()
+            .catch(function () {
+              showNotice("ဒီဖုန်းထဲက အလုပ်တွေကို cloud ထဲ မတင်ရသေးပါ။ အင်တာနက် ပြန်ရရင် ထပ်ကြိုးစားပါ။");
+            })
+            .then(function () { return refreshCloud(); });
+        }
+        function exitCloudMode() {
+          currentUser = null;
+          cloudInitUid = null;
+          tasks = loadFrom(KEY);
+          updateAccountUI();
+          render();
+        }
+
+        /* ---------- account bar / auth UI ---------- */
+        function updateAccountUI() {
+          if (!sb) {
+            els.who.textContent = "Local mode — ဒီဖုန်းထဲမှာပဲ သိမ်းပါတယ်";
+            els.signInBtn.style.display = "none";
+            els.signUpBtn.style.display = "none";
+            els.signOutBtn.style.display = "none";
+            els.hint.textContent = "Sign in သုံးဖို့ အင်တာနက်/CDN ချိတ်ဆက်မှု မရသေးပါ။ အလုပ်တွေကို ဒီဖုန်းထဲမှာပဲ ဆက်သိမ်းထားပါတယ်။";
+            els.footer.textContent = "Office Work Tracker · ဒေတာကို သင့်ဖုန်းထဲမှာပဲ သိမ်းပါတယ်";
+            return;
+          }
+          if (currentUser) {
+            els.who.innerHTML = "Sign in ဝင်ထားသည်<br /><span class=\"email\">" + esc(currentUser.email || "") + "</span>";
+            els.signInBtn.style.display = "none";
+            els.signUpBtn.style.display = "none";
+            els.signOutBtn.style.display = "";
+            els.hint.textContent = "အလုပ်တွေကို သင့်အကောင့် cloud မှာ သိမ်းထားပါတယ် — တခြားဖုန်းမှာ ဒီအကောင့်နဲ့ Sign in ဝင်ရင် အလိုအလျောက် ပေါ်လာပါမယ်။";
+            els.footer.textContent = "Office Work Tracker · ဒေတာကို သင့်အကောင့် cloud ထဲမှာ သိမ်းပါတယ်";
+          } else {
+            els.who.textContent = "အကောင့် မဝင်ရသေးပါ";
+            els.signInBtn.style.display = "";
+            els.signUpBtn.style.display = "";
+            els.signOutBtn.style.display = "none";
+            els.hint.textContent = "Sign in ဝင်ထားရင် အလုပ်တွေကို cloud မှာ သိမ်းပြီး ဖုန်း နှစ်လုံးမှာ တူတူ ပေါ်ပါမယ်။ မဝင်ထားရင် ဒီဖုန်းထဲမှာပဲ သိမ်းပါတယ်။";
+            els.footer.textContent = "Office Work Tracker · ဒေတာကို သင့်ဖုန်းထဲမှာပဲ သိမ်းပါတယ်";
+          }
+        }
+
+        var authMode = "in";
+        function setAuthMode(mode) {
+          authMode = mode;
+          els.authError.textContent = "";
+          els.authError.classList.remove("ok");
+          if (mode === "in") {
+            els.authTitle.textContent = "Sign in ဝင်ရန်";
+            els.authSub.textContent = "သင့် email နဲ့ password ထည့်ပါ။";
+            els.authSubmit.textContent = "ဝင်မယ်";
+            els.authSwitch.textContent = "အကောင့် မရှိသေးရင် ဖွင့်ရန်";
+            els.authPassword.setAttribute("autocomplete", "current-password");
+          } else {
+            els.authTitle.textContent = "အကောင့် ဖွင့်ရန်";
+            els.authSub.textContent = "email အသစ် နဲ့ password အသစ် (အနည်းဆုံး ၆ လုံး) ပေးပါ။ ဖွင့်ပြီးတာနဲ့ တန်း Sign in ဝင်ပြီးသား ဖြစ်ပါမယ်။";
+            els.authSubmit.textContent = "ဖွင့်မယ်";
+            els.authSwitch.textContent = "အကောင့် ရှိပြီးသားဆိုရင် Sign in ဝင်ရန်";
+            els.authPassword.setAttribute("autocomplete", "new-password");
+          }
+        }
+        function openAuth(mode) {
+          if (!sb) {
+            showNotice("အင်တာနက်/CDN ချိတ်ဆက်မှု မရသေးလို့ Sign in သုံးလို့ မရပါ။");
+            return;
+          }
+          setAuthMode(mode);
+          els.authModal.classList.add("open");
+          setTimeout(function () { els.authEmail.focus(); }, 150);
+        }
+        function closeAuth() {
+          els.authModal.classList.remove("open");
+          els.authForm.reset();
+          els.authError.textContent = "";
+        }
+        function mapAuthError(err) {
+          var m = (err && err.message ? err.message : String(err || "")).toLowerCase();
+          if (m.indexOf("invalid login credentials") !== -1) return "Email သို့မဟုတ် password မှားနေပါတယ်။ ပြန်စစ်ပြီး ထပ်ထည့်ပါ။";
+          if (m.indexOf("already registered") !== -1 || m.indexOf("already exists") !== -1) return "ဒီ email နဲ့ အကောင့် ရှိပြီးသားပါ။ Sign in ဝင်ကြည့်ပါ။";
+          if (m.indexOf("at least 6 characters") !== -1 || m.indexOf("password should be") !== -1) return "Password က အနည်းဆုံး ၆ လုံး ရှိရပါမယ်။";
+          if (m.indexOf("invalid email") !== -1 || m.indexOf("validate email") !== -1 || m.indexOf("email address") !== -1) return "Email ပုံစံ မမှန်ပါ။ ဥပမာ you@example.com လို ထည့်ပါ။";
+          if (m.indexOf("failed to fetch") !== -1 || m.indexOf("network") !== -1) return "အင်တာနက် ချိတ်ဆက်မှု မရှိပါ။ ပြန်ကြိုးစားပါ။";
+          if (m.indexOf("email not confirmed") !== -1) return "Email အတည်ပြုချက် လိုနေပါတယ်။";
+          return "မအောင်မြင်ပါ — " + (err && err.message ? err.message : "ပြန်ကြိုးစားပါ။");
+        }
+        els.signInBtn.addEventListener("click", function () { openAuth("in"); });
+        els.signUpBtn.addEventListener("click", function () { openAuth("up"); });
+        els.authSwitch.addEventListener("click", function () { setAuthMode(authMode === "in" ? "up" : "in"); });
+        document.getElementById("authCancel").addEventListener("click", closeAuth);
+        els.authModal.addEventListener("click", function (e) { if (e.target === els.authModal) closeAuth(); });
+        els.signOutBtn.addEventListener("click", function () {
+          if (!sb) return;
+          sb.auth.signOut().then(function () {
+            if (currentUser) exitCloudMode();
+          });
+        });
+        els.authForm.addEventListener("submit", function (e) {
+          e.preventDefault();
+          if (!sb) return;
+          var email = els.authEmail.value.trim();
+          var pw = els.authPassword.value;
+          els.authError.classList.remove("ok");
+          if (!email || email.indexOf("@") === -1) { els.authError.textContent = "Email ပုံစံ မမှန်ပါ။ ဥပမာ you@example.com လို ထည့်ပါ။"; return; }
+          if (!pw || pw.length < 6) { els.authError.textContent = "Password က အနည်းဆုံး ၆ လုံး ရှိရပါမယ်။"; return; }
+          els.authError.textContent = "";
+          els.authSubmit.disabled = true;
+          els.authSubmit.textContent = "ခဏစောင့်ပါ...";
+          var p = authMode === "in"
+            ? sb.auth.signInWithPassword({ email: email, password: pw })
+            : sb.auth.signUp({ email: email, password: pw });
+          p.then(function (res) {
+            els.authSubmit.disabled = false;
+            setAuthMode(authMode);
+            if (res.error) { els.authError.textContent = mapAuthError(res.error); return; }
+            if (authMode === "up" && !(res.data && res.data.session)) {
+              /* no session returned (confirmation required somewhere) — guide to sign in */
+              setAuthMode("in");
+              els.authError.classList.add("ok");
+              els.authError.textContent = "အကောင့် ဖွင့်ပြီးပါပြီ။ အခု Sign in ဝင်ပါ။";
+              return;
+            }
+            closeAuth(); /* onAuthStateChange switches to cloud mode */
+          }).catch(function () {
+            els.authSubmit.disabled = false;
+            setAuthMode(authMode);
+            els.authError.textContent = "အင်တာနက် ချိတ်ဆက်မှု မရှိပါ။ ပြန်ကြိုးစားပါ။";
+          });
+        });
 
         /* segmented controls */
         function segValue(id) {
@@ -413,15 +756,25 @@
             notes: els.notes.value.trim()
           };
           if (editingId) {
+            var editTarget = editingId;
             tasks = tasks.map(function (t) {
-              return t.id === editingId ? Object.assign({}, t, data) : t;
+              return t.id === editTarget ? Object.assign({}, t, data) : t;
+            });
+            persist();
+            closeForm();
+            render();
+            cloudUpdate(editTarget, {
+              title: data.title, type: data.type, priority: data.priority,
+              due_date: data.due ? data.due : null, notes: data.notes
             });
           } else {
-            tasks.unshift(Object.assign({ id: uid(), status: "todo", createdAt: Date.now() }, data));
+            var created = Object.assign({ id: uid(), status: "todo", createdAt: Date.now() }, data);
+            tasks.unshift(created);
+            persist();
+            closeForm();
+            render();
+            cloudInsert(created);
           }
-          save();
-          closeForm();
-          render();
         });
 
         /* filters */
@@ -455,14 +808,16 @@
             copyText(task.notes ? task.title + "\n\n" + task.notes : task.title, btn);
           } else if (action === "status") {
             task.status = STATUS_NEXT[task.status] || "todo";
-            save(); render();
+            persist(); render();
+            cloudUpdate(id, { status: task.status });
           } else if (action === "edit") {
             openForm(task);
           } else if (action === "delete") {
             if (confirm("ဒီအလုပ်ကို ဖျက်မှာ သေချာပါသလား?\n\n" + task.title)) {
               tasks = tasks.filter(function (t) { return t.id !== id; });
               if (editingId === id) closeForm();
-              save(); render();
+              persist(); render();
+              cloudDelete(id);
             }
           }
         });
@@ -552,7 +907,24 @@
           }).join("");
         }
 
+        /* ---------- boot: local render first, then restore any Supabase session ---------- */
+        updateAccountUI();
         render();
+        if (sb) {
+          try {
+            sb.auth.getSession().then(function (res) {
+              var session = res && res.data ? res.data.session : null;
+              if (session && session.user && !currentUser) enterCloudMode(session.user);
+            }).catch(function () {});
+            sb.auth.onAuthStateChange(function (event, session) {
+              if (session && session.user) {
+                if (!currentUser || currentUser.id !== session.user.id) enterCloudMode(session.user);
+              } else if (event === "SIGNED_OUT") {
+                if (currentUser) exitCloudMode();
+              }
+            });
+          } catch (e) { /* stay in local mode */ }
+        }
       })();
     </script>
   </body>
