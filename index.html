@@ -121,6 +121,15 @@
       .badge.due.overdue { color: var(--red); border-color: #5f2727; font-weight: 700; }
       .badge.due.today { color: var(--amber); border-color: #5f4a1e; font-weight: 700; }
       .task .notes { color: var(--muted); font-size: .93rem; margin-top: 9px; white-space: pre-wrap; word-break: break-word; }
+      /* folded (collapsed) long text */
+      .task .title.clamped, .task .notes.clamped {
+        display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden;
+      }
+      .task .title.clamped { -webkit-line-clamp: 2; }
+      .task .notes.clamped { -webkit-line-clamp: 3; }
+      .fold-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
+      .fold-btn { color: var(--accent); font-weight: 600; }
+      .copy-btn.copied { color: var(--green); border-color: #1e5f46; }
       .task .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
       .status-btn { font-weight: 600; }
       .status-todo { color: var(--text); }
@@ -262,6 +271,7 @@
         var tasks = load();
         var filterType = "all", filterStatus = "all", searchText = "";
         var editingId = null;
+        var expandedIds = {};
 
         var els = {
           list: document.getElementById("taskList"),
@@ -305,6 +315,32 @@
           var p = iso.split("-");
           if (p.length !== 3) return iso;
           return myNum(+p[2]) + " " + MONTHS[+p[1] - 1] + " " + myNum(p[0]);
+        }
+        function copyText(text, btn) {
+          function done() {
+            if (!btn) return;
+            var old = btn.textContent;
+            btn.textContent = "ကူးပြီးပါပြီ ✓";
+            btn.classList.add("copied");
+            setTimeout(function () { btn.textContent = old; btn.classList.remove("copied"); }, 1600);
+          }
+          function fallback() {
+            var ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            try { document.execCommand("copy"); } catch (e) {}
+            document.body.removeChild(ta);
+            done();
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done, fallback);
+          } else {
+            fallback();
+          }
         }
 
         /* segmented controls */
@@ -411,7 +447,13 @@
           var action = btn.getAttribute("data-action");
           var task = tasks.find(function (t) { return t.id === id; });
           if (!task) return;
-          if (action === "status") {
+          if (action === "toggle") {
+            if (expandedIds[id]) delete expandedIds[id];
+            else expandedIds[id] = true;
+            render();
+          } else if (action === "copy") {
+            copyText(task.notes ? task.title + "\n\n" + task.notes : task.title, btn);
+          } else if (action === "status") {
             task.status = STATUS_NEXT[task.status] || "todo";
             save(); render();
           } else if (action === "edit") {
@@ -479,14 +521,26 @@
               else if (t.due === today) { cls += " today"; suffix = " · ဒီနေ့"; }
               dueHtml = '<span class="' + cls + '">ပြီးရမယ့်ရက်: ' + esc(formatDue(t.due)) + suffix + "</span>";
             }
+            var titleLong = t.title.length > 120 || t.title.split("\n").length > 2;
+            var notesLong = !!t.notes && (t.notes.length > 160 || t.notes.split("\n").length > 3);
+            var isOpen = !!expandedIds[t.id];
+            var foldRow = "";
+            if (titleLong || notesLong) {
+              foldRow = '<div class="fold-row">' +
+                '<button type="button" class="btn small fold-btn" data-action="toggle" data-id="' + esc(t.id) + '">' +
+                  (isOpen ? "▴ ခေါက်ရန်" : "▾ အပြည့် ဖတ်ရန်") + "</button>" +
+                (isOpen ? '<button type="button" class="btn small copy-btn" data-action="copy" data-id="' + esc(t.id) + '">Copy ကူးရန်</button>' : "") +
+              "</div>";
+            }
             return '<article class="task' + (t.status === "done" ? " done" : "") + '">' +
-              '<div class="title">' + esc(t.title) + "</div>" +
+              '<div class="title' + (titleLong && !isOpen ? " clamped" : "") + '">' + esc(t.title) + "</div>" +
               '<div class="badges">' +
                 '<span class="badge type">' + esc(TYPE_LABEL[t.type] || t.type) + "</span>" +
                 '<span class="badge pri-' + esc(t.priority) + '">ဦးစားပေး: ' + esc(PRI_LABEL[t.priority] || t.priority) + "</span>" +
                 dueHtml +
               "</div>" +
-              (t.notes ? '<div class="notes">' + esc(t.notes) + "</div>" : "") +
+              (t.notes ? '<div class="notes' + (notesLong && !isOpen ? " clamped" : "") + '">' + esc(t.notes) + "</div>" : "") +
+              foldRow +
               '<div class="row">' +
                 '<button type="button" class="btn small status-btn status-' + esc(t.status) + '" data-action="status" data-id="' + esc(t.id) + '">' +
                   (t.status === "done" ? "✓ " : "") + esc(STATUS_LABEL[t.status] || t.status) + " ⇄</button>" +
