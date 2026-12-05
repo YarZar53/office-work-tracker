@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="my">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0d1512" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Work Tracker" />
+    <meta name="application-name" content="Office Work Tracker" />
+    <meta name="description" content="ရုံးအလုပ် မှတ်တမ်း — နေ့စဉ်အလုပ်နဲ့ ပရောဂျက်အလုပ်တွေ မှတ်တမ်းတင်တဲ့ App" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+    <title>Office Work Tracker — ရုံးအလုပ် မှတ်တမ်း</title>
+    <style>
+      :root {
+        --bg: #0d1512;
+        --surface: #16211c;
+        --surface2: #1d2b24;
+        --border: #2a3d34;
+        --text: #e8f2ec;
+        --muted: #9db4a8;
+        --accent: #14b8a6;
+        --accent-dark: #0b3d2e;
+        --green: #34d399;
+        --red: #f87171;
+        --amber: #fbbf24;
+        --radius: 14px;
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Segoe UI", "Myanmar Text", "Pyidaungsu", system-ui, -apple-system, sans-serif;
+        line-height: 1.55;
+        padding: 0 14px calc(28px + env(safe-area-inset-bottom));
+        max-width: 640px;
+        margin: 0 auto;
+      }
+      header { padding: 22px 4px 6px; text-align: center; }
+      header .logo { width: 64px; height: 64px; border-radius: 16px; }
+      header h1 { font-size: 1.45rem; margin-top: 8px; letter-spacing: .2px; }
+      header .subtitle { color: var(--accent); font-size: 1.05rem; margin-top: 2px; }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 16px;
+        margin-top: 14px;
+      }
+      /* summary */
+      .summary .pct-row { display: flex; align-items: baseline; justify-content: space-between; }
+      .summary .pct { font-size: 1.9rem; font-weight: 700; color: var(--green); }
+      .summary .counts { color: var(--muted); font-size: .92rem; }
+      .bar { height: 10px; background: var(--surface2); border-radius: 99px; overflow: hidden; margin-top: 8px; }
+      .bar > div { height: 100%; background: linear-gradient(90deg, var(--accent), var(--green)); border-radius: 99px; transition: width .3s; }
+      /* controls */
+      .search {
+        width: 100%; padding: 13px 15px; font-size: 1rem;
+        background: var(--surface2); color: var(--text);
+        border: 1px solid var(--border); border-radius: 12px; outline: none;
+      }
+      .search:focus { border-color: var(--accent); }
+      .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+      .chips .label { width: 100%; color: var(--muted); font-size: .85rem; }
+      .chip {
+        padding: 7px 14px; border-radius: 99px; font-size: .92rem; cursor: pointer;
+        background: var(--surface2); color: var(--text); border: 1px solid var(--border);
+      }
+      .chip.active { background: var(--accent-dark); border-color: var(--accent); color: #d9fff8; }
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+        padding: 13px 18px; border-radius: 12px; border: 1px solid var(--border);
+        background: var(--surface2); color: var(--text); font-size: 1rem; cursor: pointer;
+        font-family: inherit;
+      }
+      .btn.primary { background: var(--accent); border-color: var(--accent); color: #04241f; font-weight: 700; }
+      .btn.block { width: 100%; margin-top: 14px; }
+      .btn.small { padding: 7px 12px; font-size: .88rem; border-radius: 9px; }
+      .btn.danger { color: var(--red); }
+      /* form */
+      #formCard { display: none; }
+      #formCard.open { display: block; }
+      #formCard h2 { font-size: 1.1rem; margin-bottom: 12px; }
+      .field { margin-bottom: 14px; }
+      .field label { display: block; color: var(--muted); font-size: .92rem; margin-bottom: 6px; }
+      .field label .req { color: var(--red); }
+      .field textarea, .field input[type="date"], .field select {
+        width: 100%; padding: 14px; font-size: 1.02rem; line-height: 1.6;
+        background: var(--surface2); color: var(--text);
+        border: 1px solid var(--border); border-radius: 12px; outline: none;
+        font-family: inherit; resize: none;
+      }
+      .field textarea:focus, .field input:focus, .field select:focus { border-color: var(--accent); }
+      .seg { display: flex; gap: 8px; }
+      .seg button {
+        flex: 1; padding: 11px 6px; border-radius: 11px; font-size: .98rem; cursor: pointer;
+        background: var(--surface2); color: var(--text); border: 1px solid var(--border); font-family: inherit;
+      }
+      .seg button.active { background: var(--accent-dark); border-color: var(--accent); color: #d9fff8; }
+      .form-actions { display: flex; gap: 10px; }
+      .form-actions .btn { flex: 1; }
+      /* tasks */
+      .task {
+        background: var(--surface); border: 1px solid var(--border);
+        border-radius: var(--radius); padding: 15px 16px; margin-top: 12px;
+      }
+      .task.done { opacity: .62; }
+      .task .title { font-size: 1.05rem; font-weight: 600; white-space: pre-wrap; word-break: break-word; }
+      .task.done .title { text-decoration: line-through; }
+      .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+      .badge { font-size: .78rem; padding: 3px 10px; border-radius: 99px; background: var(--surface2); border: 1px solid var(--border); color: var(--muted); }
+      .badge.type { color: #7dd3fc; border-color: #1e4a5f; }
+      .badge.pri-high { color: #fca5a5; border-color: #5f2727; }
+      .badge.pri-medium { color: #fcd34d; border-color: #5f4a1e; }
+      .badge.pri-low { color: #a7f3d0; border-color: #1e5f46; }
+      .badge.due.overdue { color: var(--red); border-color: #5f2727; font-weight: 700; }
+      .badge.due.today { color: var(--amber); border-color: #5f4a1e; font-weight: 700; }
+      .task .notes { color: var(--muted); font-size: .93rem; margin-top: 9px; white-space: pre-wrap; word-break: break-word; }
+      .task .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+      .status-btn { font-weight: 600; }
+      .status-todo { color: var(--text); }
+      .status-doing { color: var(--amber); border-color: #5f4a1e; }
+      .status-done { color: var(--green); border-color: #1e5f46; }
+      .spacer { flex: 1; }
+      .empty {
+        text-align: center; color: var(--muted); padding: 34px 18px; margin-top: 14px;
+        background: var(--surface); border: 1px dashed var(--border); border-radius: var(--radius);
+        font-size: 1rem;
+      }
+      /* install guide */
+      details.guide { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-top: 14px; }
+      details.guide summary {
+        cursor: pointer; padding: 15px 16px; font-size: 1rem; font-weight: 600; list-style: none;
+        display: flex; justify-content: space-between; align-items: center;
+      }
+      details.guide summary::-webkit-details-marker { display: none; }
+      details.guide summary .arrow { color: var(--accent); transition: transform .2s; }
+      details.guide[open ] summary .arrow { transform: rotate(180deg); }
+      details.guide .body { padding: 0 16px 16px; color: var(--muted); font-size: .95rem; }
+      details.guide .body h3 { color: var(--text); font-size: .98rem; margin: 10px 0 4px; }
+      details.guide .body ol { padding-left: 20px; }
+      details.guide .body li { margin: 3px 0; }
+      footer { text-align: center; color: var(--muted); font-size: .82rem; margin-top: 20px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <img class="logo" src="icon-192.png" alt="" />
+      <h1>Office Work Tracker</h1>
+      <div class="subtitle">ရုံးအလုပ် မှတ်တမ်း</div>
+    </header>
+
+    <section class="card summary" aria-label="အကျဉ်းချုပ်">
+      <div class="pct-row">
+        <span class="counts" id="summaryText">အလုပ်စုစုပေါင်း ၀ · ပြီးပြီ ၀</span>
+        <span class="pct" id="summaryPct">0%</span>
+      </div>
+      <div class="bar"><div id="summaryBar" style="width:0%"></div></div>
+    </section>
+
+    <button class="btn primary block" id="addBtn" type="button">＋ အလုပ်အသစ် ထည့်ရန်</button>
+
+    <section class="card" id="formCard">
+      <h2 id="formHeading">အလုပ်အသစ် ထည့်ရန်</h2>
+      <form id="taskForm" novalidate>
+        <div class="field">
+          <label for="fTitle">အလုပ်အမည် <span class="req">*</span></label>
+          <textarea id="fTitle" rows="2" placeholder="လုပ်ရမယ့် အလုပ်အမည်ကို ဒီမှာ ရိုက်ပါ"></textarea>
+        </div>
+        <div class="field">
+          <label>အမျိုးအစား</label>
+          <div class="seg" id="fType">
+            <button type="button" data-value="daily" class="active">နေ့စဉ်</button>
+            <button type="button" data-value="project">ပရောဂျက်</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>ဦးစားပေး အဆင့်</label>
+          <div class="seg" id="fPriority">
+            <button type="button" data-value="high">မြင့်</button>
+            <button type="button" data-value="medium" class="active">အလယ်</button>
+            <button type="button" data-value="low">နိမ့်</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="fDue">ပြီးရမယ့် ရက် (Due date)</label>
+          <input type="date" id="fDue" />
+        </div>
+        <div class="field">
+          <label for="fNotes">မှတ်ချက်</label>
+          <textarea id="fNotes" rows="5" placeholder="အသေးစိတ် မှတ်ချက်တွေ ရေးနိုင်ပါတယ်"></textarea>
+        </div>
+        <div class="form-actions">
+          <button class="btn" id="cancelBtn" type="button">မလုပ်တော့</button>
+          <button class="btn primary" type="submit">သိမ်းမယ်</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card" aria-label="ရှာဖွေ စစ်ထုတ်ရန်">
+      <input class="search" id="searchInput" type="search" placeholder="အလုပ် ရှာရန်..." />
+      <div class="chips" id="typeFilter">
+        <span class="label">အမျိုးအစား</span>
+        <button class="chip active" data-value="all" type="button">အားလုံး</button>
+        <button class="chip" data-value="daily" type="button">နေ့စဉ်</button>
+        <button class="chip" data-value="project" type="button">ပရောဂျက်</button>
+      </div>
+      <div class="chips" id="statusFilter">
+        <span class="label">အခြေအနေ</span>
+        <button class="chip active" data-value="all" type="button">အားလုံး</button>
+        <button class="chip" data-value="todo" type="button">မစရသေး</button>
+        <button class="chip" data-value="doing" type="button">လုပ်နေဆဲ</button>
+        <button class="chip" data-value="done" type="button">ပြီးပြီ</button>
+      </div>
+    </section>
+
+    <main id="taskList"></main>
+    <div class="empty" id="emptyState" style="display:none"></div>
+
+    <details class="guide">
+      <summary>ဖုန်းမှာ App အဖြစ် ထည့်သွင်းနည်း <span class="arrow">▾</span></summary>
+      <div class="body">
+        <h3>Android (Chrome)</h3>
+        <ol>
+          <li>ဒီ page ကို Chrome နဲ့ ဖွင့်ပါ</li>
+          <li>ညာဘက် အပေါ်ထောင့်က အစက် ၃ စက် (⋮) menu ကို နှိပ်ပါ</li>
+          <li>"Install app" ဒါမှမဟုတ် "Add to Home screen" ကို ရွေးပါ</li>
+          <li>Install ကို နှိပ်ရင် ဖုန်း Home screen မှာ App icon ပေါ်လာပါမယ်</li>
+        </ol>
+        <h3>iPhone (Safari)</h3>
+        <ol>
+          <li>ဒီ page ကို Safari နဲ့ ဖွင့်ပါ</li>
+          <li>အောက်ခြေက Share ခလုတ် (မြှားတက်နေတဲ့ ပုံ) ကို နှိပ်ပါ</li>
+          <li>"Add to Home Screen" ကို ရွေးပြီး Add နှိပ်ပါ</li>
+        </ol>
+        <p style="margin-top:10px">မှတ်ချက် — အလုပ်မှတ်တမ်းတွေကို သင့်ဖုန်းထဲမှာပဲ သိမ်းထားတာ ဖြစ်လို့ တခြားသူ မမြင်ရပါ။ ဖုန်း browser data ရှင်းလိုက်ရင်တော့ မှတ်တမ်းတွေ ပျက်သွားနိုင်ပါတယ်။</p>
+      </div>
+    </details>
+
+    <footer>Office Work Tracker · ဒေတာကို သင့်ဖုန်းထဲမှာပဲ သိမ်းပါတယ်</footer>
+
+    <script>
+      (function () {
+        "use strict";
+        var KEY = "officeWorkTracker.tasks.v1";
+
+        var TYPE_LABEL = { daily: "နေ့စဉ်", project: "ပရောဂျက်" };
+        var PRI_LABEL = { high: "မြင့်", medium: "အလယ်", low: "နိမ့်" };
+        var PRI_ORDER = { high: 0, medium: 1, low: 2 };
+        var STATUS_LABEL = { todo: "မစရသေး", doing: "လုပ်နေဆဲ", done: "ပြီးပြီ" };
+        var STATUS_NEXT = { todo: "doing", doing: "done", done: "todo" };
+        var STATUS_ORDER = { doing: 0, todo: 1, done: 2 };
+        var MONTHS = ["ဇန်နဝါရီ","ဖေဖော်ဝါရီ","မတ်","ဧပြီ","မေ","ဇွန်","ဇူလိုင်","ဩဂုတ်","စက်တင်ဘာ","အောက်တိုဘာ","နိုဝင်ဘာ","ဒီဇင်ဘာ"];
+        var MY_DIGITS = ["၀","၁","၂","၃","၄","၅","၆","၇","၈","၉"];
+        function myNum(n) { return String(n).replace(/[0-9]/g, function (c) { return MY_DIGITS[+c]; }); }
+
+        var tasks = load();
+        var filterType = "all", filterStatus = "all", searchText = "";
+        var editingId = null;
+
+        var els = {
+          list: document.getElementById("taskList"),
+          empty: document.getElementById("emptyState"),
+          pct: document.getElementById("summaryPct"),
+          bar: document.getElementById("summaryBar"),
+          summaryText: document.getElementById("summaryText"),
+          formCard: document.getElementById("formCard"),
+          formHeading: document.getElementById("formHeading"),
+          form: document.getElementById("taskForm"),
+          title: document.getElementById("fTitle"),
+          due: document.getElementById("fDue"),
+          notes: document.getElementById("fNotes"),
+          search: document.getElementById("searchInput"),
+          addBtn: document.getElementById("addBtn")
+        };
+
+        function load() {
+          try {
+            var raw = localStorage.getItem(KEY);
+            var arr = raw ? JSON.parse(raw) : [];
+            return Array.isArray(arr) ? arr : [];
+          } catch (e) { return []; }
+        }
+        function save() {
+          try { localStorage.setItem(KEY, JSON.stringify(tasks)); } catch (e) {}
+        }
+        function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+        function esc(s) {
+          return String(s == null ? "" : s)
+            .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+        }
+        function todayStr() {
+          var d = new Date();
+          var m = String(d.getMonth() + 1).padStart(2, "0");
+          var day = String(d.getDate()).padStart(2, "0");
+          return d.getFullYear() + "-" + m + "-" + day;
+        }
+        function formatDue(iso) {
+          var p = iso.split("-");
+          if (p.length !== 3) return iso;
+          return myNum(+p[2]) + " " + MONTHS[+p[1] - 1] + " " + myNum(p[0]);
+        }
+
+        /* segmented controls */
+        function segValue(id) {
+          var b = document.querySelector("#" + id + " button.active");
+          return b ? b.getAttribute("data-value") : "";
+        }
+        function segSet(id, value) {
+          document.querySelectorAll("#" + id + " button").forEach(function (b) {
+            b.classList.toggle("active", b.getAttribute("data-value") === value);
+          });
+        }
+        ["fType", "fPriority"].forEach(function (id) {
+          document.getElementById(id).addEventListener("click", function (e) {
+            var b = e.target.closest("button");
+            if (!b) return;
+            segSet(id, b.getAttribute("data-value"));
+          });
+        });
+
+        /* auto-growing title textarea */
+        function autoGrow() {
+          els.title.style.height = "auto";
+          els.title.style.height = els.title.scrollHeight + "px";
+        }
+        els.title.addEventListener("input", autoGrow);
+
+        /* form open/close */
+        function openForm(task) {
+          editingId = task ? task.id : null;
+          els.formHeading.textContent = task ? "အလုပ် ပြင်ရန်" : "အလုပ်အသစ် ထည့်ရန်";
+          els.title.value = task ? task.title : "";
+          segSet("fType", task ? task.type : "daily");
+          segSet("fPriority", task ? task.priority : "medium");
+          els.due.value = task ? (task.due || "") : "";
+          els.notes.value = task ? (task.notes || "") : "";
+          els.formCard.classList.add("open");
+          autoGrow();
+          els.formCard.scrollIntoView({ behavior: "smooth", block: "start" });
+          setTimeout(function () { els.title.focus(); }, 250);
+        }
+        function closeForm() {
+          els.formCard.classList.remove("open");
+          editingId = null;
+          els.form.reset();
+          segSet("fType", "daily");
+          segSet("fPriority", "medium");
+          autoGrow();
+        }
+        els.addBtn.addEventListener("click", function () {
+          if (els.formCard.classList.contains("open") && !editingId) closeForm();
+          else openForm(null);
+        });
+        document.getElementById("cancelBtn").addEventListener("click", closeForm);
+
+        els.form.addEventListener("submit", function (e) {
+          e.preventDefault();
+          var title = els.title.value.trim();
+          if (!title) {
+            els.title.focus();
+            els.title.style.borderColor = "var(--red)";
+            setTimeout(function () { els.title.style.borderColor = ""; }, 1200);
+            return;
+          }
+          var data = {
+            title: title,
+            type: segValue("fType") || "daily",
+            priority: segValue("fPriority") || "medium",
+            due: els.due.value || "",
+            notes: els.notes.value.trim()
+          };
+          if (editingId) {
+            tasks = tasks.map(function (t) {
+              return t.id === editingId ? Object.assign({}, t, data) : t;
+            });
+          } else {
+            tasks.unshift(Object.assign({ id: uid(), status: "todo", createdAt: Date.now() }, data));
+          }
+          save();
+          closeForm();
+          render();
+        });
+
+        /* filters */
+        function bindChips(id, setter) {
+          document.getElementById(id).addEventListener("click", function (e) {
+            var b = e.target.closest(".chip");
+            if (!b) return;
+            document.querySelectorAll("#" + id + " .chip").forEach(function (c) { c.classList.remove("active"); });
+            b.classList.add("active");
+            setter(b.getAttribute("data-value"));
+            render();
+          });
+        }
+        bindChips("typeFilter", function (v) { filterType = v; });
+        bindChips("statusFilter", function (v) { filterStatus = v; });
+        els.search.addEventListener("input", function () { searchText = els.search.value.trim().toLowerCase(); render(); });
+
+        /* task actions (event delegation) */
+        els.list.addEventListener("click", function (e) {
+          var btn = e.target.closest("[data-action]");
+          if (!btn) return;
+          var id = btn.getAttribute("data-id");
+          var action = btn.getAttribute("data-action");
+          var task = tasks.find(function (t) { return t.id === id; });
+          if (!task) return;
+          if (action === "status") {
+            task.status = STATUS_NEXT[task.status] || "todo";
+            save(); render();
+          } else if (action === "edit") {
+            openForm(task);
+          } else if (action === "delete") {
+            if (confirm("ဒီအလုပ်ကို ဖျက်မှာ သေချာပါသလား?\n\n" + task.title)) {
+              tasks = tasks.filter(function (t) { return t.id !== id; });
+              if (editingId === id) closeForm();
+              save(); render();
+            }
+          }
+        });
+
+        function visibleTasks() {
+          var today = todayStr();
+          return tasks
+            .filter(function (t) {
+              if (filterType !== "all" && t.type !== filterType) return false;
+              if (filterStatus !== "all" && t.status !== filterStatus) return false;
+              if (searchText) {
+                var hay = (t.title + " " + (t.notes || "")).toLowerCase();
+                if (hay.indexOf(searchText) === -1) return false;
+              }
+              return true;
+            })
+            .slice()
+            .sort(function (a, b) {
+              var s = (STATUS_ORDER[a.status] || 0) - (STATUS_ORDER[b.status] || 0);
+              if (s) return s;
+              var da = a.due || "9999-12-31", db = b.due || "9999-12-31";
+              if (da !== db) return da < db ? -1 : 1;
+              var p = (PRI_ORDER[a.priority] || 1) - (PRI_ORDER[b.priority] || 1);
+              if (p) return p;
+              return (b.createdAt || 0) - (a.createdAt || 0);
+            })
+            .map(function (t) { return { t: t, today: today }; });
+        }
+
+        function render() {
+          /* summary */
+          var total = tasks.length;
+          var done = tasks.filter(function (t) { return t.status === "done"; }).length;
+          var pct = total ? Math.round(done / total * 100) : 0;
+          els.pct.textContent = myNum(pct) + "%";
+          els.bar.style.width = pct + "%";
+          els.summaryText.textContent = "အလုပ်စုစုပေါင်း " + myNum(total) + " · ပြီးပြီ " + myNum(done);
+
+          var rows = visibleTasks();
+          if (!rows.length) {
+            els.list.innerHTML = "";
+            els.empty.style.display = "block";
+            els.empty.textContent = total === 0
+              ? "အလုပ် မရှိသေးပါ။ အပေါ်က «အလုပ်အသစ် ထည့်ရန်» ခလုတ်နဲ့ စထည့်နိုင်ပါတယ်။"
+              : "ရှာတဲ့/စစ်ထားတဲ့ အလုပ်မျိုး မတွေ့ပါ။ စစ်ထုတ်မှုတွေ ပြန်ပြောင်းကြည့်ပါ။";
+            return;
+          }
+          els.empty.style.display = "none";
+          els.list.innerHTML = rows.map(function (r) {
+            var t = r.t, today = r.today;
+            var dueHtml = "";
+            if (t.due) {
+              var cls = "badge due";
+              var suffix = "";
+              if (t.status !== "done" && t.due < today) { cls += " overdue"; suffix = " · ရက်လွန်နေပြီ"; }
+              else if (t.due === today) { cls += " today"; suffix = " · ဒီနေ့"; }
+              dueHtml = '<span class="' + cls + '">ပြီးရမယ့်ရက်: ' + esc(formatDue(t.due)) + suffix + "</span>";
+            }
+            return '<article class="task' + (t.status === "done" ? " done" : "") + '">' +
+              '<div class="title">' + esc(t.title) + "</div>" +
+              '<div class="badges">' +
+                '<span class="badge type">' + esc(TYPE_LABEL[t.type] || t.type) + "</span>" +
+                '<span class="badge pri-' + esc(t.priority) + '">ဦးစားပေး: ' + esc(PRI_LABEL[t.priority] || t.priority) + "</span>" +
+                dueHtml +
+              "</div>" +
+              (t.notes ? '<div class="notes">' + esc(t.notes) + "</div>" : "") +
+              '<div class="row">' +
+                '<button type="button" class="btn small status-btn status-' + esc(t.status) + '" data-action="status" data-id="' + esc(t.id) + '">' +
+                  (t.status === "done" ? "✓ " : "") + esc(STATUS_LABEL[t.status] || t.status) + " ⇄</button>" +
+                '<span class="spacer"></span>' +
+                '<button type="button" class="btn small" data-action="edit" data-id="' + esc(t.id) + '">ပြင်ရန်</button>' +
+                '<button type="button" class="btn small danger" data-action="delete" data-id="' + esc(t.id) + '">ဖျက်ရန်</button>' +
+              "</div>" +
+            "</article>";
+          }).join("");
+        }
+
+        render();
+      })();
+    </script>
+  </body>
+</html>
